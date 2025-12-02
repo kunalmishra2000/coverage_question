@@ -1,0 +1,1003 @@
+// // coverage
+// module tab;
+// bit [7:0]write; //2**7= 222222222=512/4=
+// bit [7:0] read;
+// bit select;
+// bit enable;
+// bit ready;
+
+// covergroup cg;
+// option.per_instance = 1;
+// write_data: coverpoint write{ bins a1[10]={[0:127]};
+// bins a2[10]={[128:255]};
+// bins a3[10]={[256:383]};
+// bins a4[10]={[384:511]};}
+
+// read_data: coverpoint read{ bins b1[10]={[0:127]};
+// bins b2[10]={[128:255]};
+// bins b3[10]={[256:383]};
+// bins b4[10]={[384:511]};}
+
+// select_slave: coverpoint select{ bins c1[2]={0,1};}
+// enables: coverpoint enable{ bins d[2]={0,1};}
+// readys: coverpoint enable{ bins e[2]={0,1};}
+
+// //coverpoint only track value.
+// // cross coverage we using to increase range
+// // by using cross coverage check/find corner case , combination track etc.
+// // example:-
+// // Feature Coverpoint Cross Coverage
+// // Tracks values ✅ ✅
+// // Tracks combinations ❌ ✅
+// // Finds corner cases ❌ ✅
+// // Detects illegal combinations ❌ ✅
+
+// select_enable:cross select, enable;
+// ready_cross_select:cross select_slave, readys{ bins bb1= binsof(select_slave) intersect {1};}
+// endgroup
+
+// initial begin
+
+// cg cg1=new();
+// repeat(100)begin
+// {write,read,select,enable,ready}=$random();
+// end
+// cg1.sample();
+// end
+// initial begin
+// #100 $finish();
+// end
+// endmodule
+
+// //coverage of apb
+// module eg();
+
+// bit[ 31:0] write;
+// bit [31:0] read;
+// bit enable;
+// bit select;
+// bit [31:0] address;
+// bit w_d;
+
+// // doing other think
+// bit [7:0] extra;
+// bit [3:0] pos;
+
+// covergroup cg;
+// option.per_instance = 1;
+// //auto_bins_max=255;
+// chh: coverpoint extra{ bins b1={[0:99]};
+// bins b2={[100:199]};//{[27:50], [51:100]}};
+// bins b3={[200:255]};}
+// // bins b4={[202:255]};}
+// pss: coverpoint pos{ bins a1={[0:5]};
+// bins a2={[6:10]};
+// bins a3={[11:15]};}
+
+// // Transitions of bins
+// //1.single
+// psaa: coverpoint select{ bins j=(0 =>1);}
+// //2.range
+// posss: coverpoint pos{ bins bw=(5=>6=>7);}
+
+// //3. set of transitions
+// poaasss: coverpoint pos{ bins bwa=(5,6=>7,8);}
+
+// // Consecutive repetition
+// kkkk: coverpoint pos {bins jjhj=(4[*3]);}
+
+// //none Consecutive repetition
+// kkkzzk: coverpoint pos {bins jjhxzj=(4[=3]);}
+
+// // Range of repetition
+
+// kkkcbzzk: coverpoint pos {bins jjhxfzj=(4[*2:3]);}
+
+// //Goto repetition
+// kkckfzzk: coverpoint pos {bins jjhxfzmj=(4=>5[->3]=>7);}
+
+// //Non-consecutive repetition
+// kkkcczzk: coverpoint pos {bins jjhxfsdfzj=(4=>5[=3]=>7);}
+
+// ccombine_two_cross:cross pos, extra;
+// cross_binss: cross pss,chh{ bins bq= binsof(pss) intersect{[0:5]};
+// ignore_bins bq1= binsof(pss) intersect{[5:10]};
+// illegal_bins bq2= binsof(pss) intersect{[11:15]};
+// bins bq3= !binsof(chh) intersect{[0:100]};
+// bins bq4= !binsof(chh.b2);}
+
+// // combine_two_cross:cross chh, pss{ bins bsa=binsof(chh.b2);
+// // bins basa=binsof(chh) intersect{[199:255]};
+// // bins hhas=!binsof(pss) intersect {[0:10]};
+// // bins hhhh=!binsof(chh.b3);}
+
+// //---------------------------------------------------------------------------------------------------------------
+
+// write_data_expect : coverpoint write{ bins b1= {[32'h00000000: 32'h1fffffff]};
+// bins b2={ [32'h20000000:32'h3fffffff]};
+// bins b3={ [32'h40000000:32'h5fffffff]};
+// bins b4={ [32'h60000000:32'h7fffffff]};
+// bins b5={ [32'h80000000:32'h9fffffff]};
+// bins b6={ [32'ha0000000:32'hbfffffff]};
+// bins b7={ [32'hc0000000:32'hdfffffff]};
+// bins b8={ [32'he0000000:32'hffffffff]};}
+
+// // read_data_actual : coverpoint read;
+// // enable_slave : coverpoint enable { ignore_bins ingore_b1={0};}
+// // select_slave : coverpoint select;
+// // address_32 : coverpoint address;
+// // w_r_en : coverpoint w_d;
+// //======================================================================================================================
+// // crosss coverage
+// //enable_and_select: cross enable , select;
+// endgroup
+
+// initial begin
+// cg cg1=new();
+// repeat(1000)begin
+// // {write, read,enable, select, address, w_d}= $random();
+// extra=$random;
+// end
+// cg1.sample();
+// end
+// initial begin
+// #500 $finish();
+// end
+
+// endmodule
+
+// module top;
+// bit[7:0] a;
+// bit [7:0] b;
+// covergroup CG;
+// option.per_instance = 1;
+// // create size of bins is more than 64 bins we need to set
+// // option.
+// a1:coverpoint a; // autobins create 255 bins take group of 4 because by defult it's olny 64 bins to create automic
+// a2:coverpoint b;
+// // cp_a : coverpoint a {
+// // bins a1 = {1};
+// // bins a2 = {2};
+// // bins a3[4] = {0,[3:255]};
+// // }
+// // cp_b : coverpoint b {
+// // bins b [4] = {[1:10]};
+// // bins b1 [4] = {[11:120]};
+// // bins b2 [4] = {[121:150]};
+// // bins b3 [4] = {0,[151:255]};
+// // }
+
+// cr : cross a1, a2 {
+// bins bins_off1 = !binsof(a1) intersect{[0:255]} && !binsof(a2) intersect{[0:255]} ;
+// // bins bins_off2 = !binsof(cp_a) && !binsof(cp_b);
+// // bins zero1 = binsof(cp_b)intersect{0};
+// // bins a22 = binsof(cp_a.a2) intersect{2}&& binsof (cp_b.b) intersect{[1:10]};
+// // ignore_bins a_ignore = binsof(cp_a.a3) intersect{[151:255]}&& binsof (cp_b.b) intersect{[1:10]};
+// // illegal_bins a_illegal = binsof(cp_a.a1) && binsof (cp_b.b1) intersect{[11:120]};
+// // bins not_binsoff = !binsof(cp_a.a3) && !binsof (cp_b.b3) intersect{[151:255]} && !binsof (cp_b.b1) intersect{[11:120]};
+// }
+// endgroup
+
+// initial begin
+// repeat(100)begin
+// CG cg1=new();
+// {a,b}=$random();
+// cg1.sample();
+// end
+// end
+
+// endmodule
+
+//5.Cover all values of a random variable between 0 and 100.
+
+// class packet;
+
+// rand int a;
+
+// constraint x{ a inside {[0:100]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a {
+// bins b1[] = {[0:9]};
+// bins b2[] = {[10:20]};
+// bins b3[] = {[21:30]};
+// bins b4[] = {[31:40]};
+// bins b5[] = {[41:50]};
+// bins b6[] = {[51:60]};
+// bins b7[] = {[61:100]};
+
+// }
+// endgroup
+
+// function new();
+// CG =new();
+// a=a;
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+// //6.Cover even, odd, and multiple-of-10 numbers for a 0–100 range.
+
+// class packet;
+
+// rand int a;
+
+// constraint x{ a inside {[0:100]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a {
+// bins odd[] ={a%2==0};
+// bins even[] ={a%2==1};
+// bins multiple_of_10 ={a%10==0};
+
+// }
+// endgroup
+
+// function new();
+// CG =new();
+// a=a;
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//7.Cover each card in a 52-card deck. //not slove
+
+// class packet;
+
+// rand int a;
+
+// constraint x{ a inside {[0:51]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a {
+// bins spade ={a%4==0};
+// bins Heart ={a%4==0};
+// bins diamonad ={a%4==0};
+// bins club ={a%4==0};
+// }
+// endgroup
+
+// function new();
+// CG =new();
+// a=a;
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//8.Cover student scores in bins: 0–50, 51–75, 76–100.
+
+// class packet;
+
+// rand int a;
+
+// constraint x{ a inside {[0:100]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a {
+// bins b1 ={[0:50]};
+// bins b2 ={[51:75]};
+// bins b3 ={[76:100]};
+
+// }
+// endgroup
+
+// function new();
+// CG =new();
+// a=a;
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+// //9.Cover all transaction types and amount ranges.
+
+// class packet;
+
+// rand int a;
+// rand int b,c,d;
+
+// constraint x{ a inside {[0:100]};}
+// constraint x1{ b inside {[0:100]};}
+// constraint x2{ c inside {[0:100]};}
+// constraint x3{ d inside {[0:100]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a{ bins aa[]={[0:100]};}
+// b_vari:coverpoint b{ bins bb[]={[0:100]};}
+// c_vari:coverpoint c{ bins cc[]={[0:100]};}
+// d_vari:coverpoint d{ bins dd[]={[0:100]};}
+
+// endgroup
+
+// function new();
+// CG =new();
+// a=a;
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//10.Cover dice values from 1 to 6 uniformly.
+
+// class packet;
+// rand int a;
+
+// constraint x { a inside {[1:6]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// dice_1_6:coverpoint a{
+// bins dice_1 ={1};
+// bins dice_2 ={2};
+// bins dice_3 ={3};
+// bins dice_4={4};
+// bins dice_5={5};
+// bins dice_6={6};
+// // bins dice[1]= {[1:6]};
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+// a=a;
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//11.Cover traffic light durations: green (30–60), yellow (5–10), red (50–90).
+// class packet;
+// rand int a;
+// constraint x{ a inside {[0:100]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a{
+// bins GREEN ={[30:60]};
+// bins yellow ={[5:10]};
+// bins red ={[50:90]};
+
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+// a=a;
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//12.Cover temperature sensor readings in 5 bins.
+
+// class packet;
+// rand int a;
+// constraint x{ a inside {[0:50]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a{
+// bins b1 ={[0:9]};
+// bins b2 ={[10:20]};
+// bins b3 ={[21:31]};
+// bins b4 ={[32:42]};
+// bins b5 ={[43:49]};
+
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+// a=a;
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//13.Cover different lengths of burst transactions: 1, 2, 4, 8, 16.
+
+// class packet;
+// rand int a;
+// constraint x{ a inside {1,2,4,8,16};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a{
+// bins b1 ={1};
+// bins b2 ={2};
+// bins b3 ={4};
+// bins b4 ={8};
+// bins b5 ={16};
+
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+// a=a;
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+// //14.Cover all combinations of signal A (0/1) and signal B (0/1).
+
+// class packet;
+// rand bit a,b;
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a;
+// b_vari:coverpoint b;
+
+// a_b: cross a,b;
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//15.Cover fsm_state transitions.
+
+// class packet;
+
+// typedef enum {IDLE, START, DATA , STOP} fsm;
+// rand fsm fsm1;
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint fsm1
+// {
+// bins idle_to_start = (IDLE => START);
+// bins start_to_data = ( START => DATA);
+// bins data_to_stop = (DATA => STOP);
+// bins stop_to_idle = (STOP => IDLE);
+
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//16.Cover id field values from 0 to 15 in a packet.
+
+// class packet;
+// rand int a;
+// constraint x{ a inside {[0:15]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_vari:coverpoint a{
+// bins b1={[0:15]};}
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//17.Cover binary vector values with even number of 1s.
+
+// class packet;
+// rand bit[31:0] a;
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_a:coverpoint (^a){
+// bins even={0};
+// bins odd={1};}
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//18.Cover all valid IP address ranges (first byte: 10, 172, 192).
+
+// class packet;
+// rand bit[7:0] ip;
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_a:coverpoint ip{
+// bins b1={10};
+// bins b2={172};
+// bins b3={192};
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//19.Cover valid and invalid packet types.
+/*Packet Type Meaning Category
+0 MemRd Valid
+1 MemWr Valid
+2 I/O Valid
+3 Config Valid
+4 Msg Valid
+5–7 Reserved Invalid */
+
+// class packet;
+// rand bit[2:0] pcie_transaction_type_packet;
+// constraint range{ pcie_transaction_type_packet inside {[0:7]};}
+// covergroup CG;
+// option.per_instance = 1;
+// a_a:coverpoint pcie_transaction_type_packet{
+// bins Valid_packet[] ={0,1,2,3,4};
+// bins inValid_packet[] ={5,6,7};
+
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//20.Cover timing delays: 0–1, 2–4, 5–10 cycles.
+
+// class packet;
+// rand int delay;
+// constraint x{ delay inside {[0:10]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_a:coverpoint delay{
+// bins short_delay ={[0:1]};
+// bins medium_delay ={[2:4]};
+// bins long_delay={[5:10]};
+
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+// //21.Cover all priority levels in arbiter (e.g., 0–3).
+
+// class packet;
+// rand int a;
+// constraint x{ a inside {[0:3]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_a:coverpoint a{
+// bins arbiter ={[0:3]};
+
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+// 22.Cover addr value bins in low, mid, high address spaces
+
+// class packet;
+// rand int a;
+
+// constraint range { a inside {[0:300]};}
+// covergroup CG;
+// option.per_instance = 1;
+// a_a:coverpoint a{
+// bins low ={[0:99]};
+// bins mid ={[100:200]};
+// bins high ={[201:300]};
+
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//23.Cover temperature crossing thresholds: <0, 0–25, 25–50, >50.
+
+// class packet;
+// rand int a;
+// constraint x{ a inside {[-50:100]};}
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_a:coverpoint a{
+// bins b1 ={[-50:-1]};
+// bins b2 ={[0:24]};
+// bins b3 ={[25:50]};
+// bins b4 ={a>51};
+
+// }
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//24.Cover all combinations of protocol flags (QoS, prot, lock, cache).
+
+// class packet;
+// rand bit qos;
+// rand bit prot;
+// rand bit lock;
+// rand bit cache;
+
+// covergroup CG;
+// option.per_instance = 1;
+// a_qos:coverpoint qos;
+// a_prot:coverpoint prot;
+// a_lock:coverpoint lock;
+// a_cache:coverpoint cache;
+
+// flag_all_corss: cross qos,prot,lock,cache;
+
+// endgroup
+
+// function new();
+// CG =new();
+
+// endfunction
+// task sample_co();
+
+// CG.sample();
+// endtask
+
+// endclass
+// module top;
+// initial begin
+// packet pac =new();
+// repeat(1000)begin // it's increase for increase coverage %
+// pac.randomize();
+// pac.sample_co(); // sample after each randomization
+// end
+// end
+
+// endmodule
+
+//25.
+
+class packet;
+rand bit qos;
+rand bit prot;
+rand bit lock;
+rand bit cache;
+
+covergroup CG;
+option.per_instance = 1;
+a_qos:coverpoint qos;
+a_prot:coverpoint prot;
+a_lock:coverpoint lock;
+a_cache:coverpoint cache;
+
+flag_all_corss: cross qos,prot,lock,cache;
+endgroup
+
+function new();
+CG =new();
+
+endfunction
+task sample_co();
+
+CG.sample(); 
+endtask
+
+endclass
+module top;
+initial begin
+packet pac =new();
+repeat(1000)begin // it's increase for increase coverage %
+pac.randomize();
+pac.sample_co(); // sample after each randomization
+end
+end
+
+endmodule
