@@ -1,0 +1,29 @@
+
+// write coverage to sample on the clock
+
+module tab;
+   bit clk=0;
+  
+  bit [3:0] data;
+  
+  covergroup cg @(posedge clk);
+    option.per_instance = 1;   
+    coverpoint data;
+  endgroup
+  
+  cg c=new();
+
+  always #5 clk = ~clk;
+  initial begin
+   
+    repeat(10) begin
+  
+      data =$urandom_range(0,15);
+       c.sample();
+    $display("data=%0d coverage=%0.2f%%", data, c.get_coverage());
+       
+    end
+    #1000 $finish();
+  end
+endmodule 
+  
